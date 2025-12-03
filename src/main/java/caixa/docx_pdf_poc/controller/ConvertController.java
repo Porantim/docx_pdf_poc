@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import caixa.docx_pdf_poc.service.ConverterService;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/convert")
@@ -19,7 +20,11 @@ public class ConvertController {
     private final ConverterService convertService;
     private static final Logger logger = LoggerFactory.getLogger(ConvertController.class);
     private final Tika tika = new Tika();
-    private static final String DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    private static final Set<String> ALLOWED_DOCX_MIME_TYPES = Set.of(
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/zip",
+        "application/x-tika-ooxml"
+    );
 
   public ConvertController(ConverterService convertService) {
     this.convertService = convertService;
@@ -30,8 +35,8 @@ public ResponseEntity<byte[]> convertDocxToPdf(@RequestBody byte[] docxBytes) {
 
     try {
         String detectedType = tika.detect(docxBytes);
-        if (!DOCX_MIME_TYPE.equals(detectedType)) {
-            logger.warn("Tipo de arquivo inválido recebido. Esperado: '{}', Recebido: '{}'", DOCX_MIME_TYPE, detectedType);
+        if (!ALLOWED_DOCX_MIME_TYPES.contains(detectedType)) {
+            logger.warn("Tipo de arquivo inválido recebido. Esperado um de: '{}', Recebido: '{}'", ALLOWED_DOCX_MIME_TYPES, detectedType);
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Tipo de arquivo inválido. Apenas DOCX é permitido.");
         }
     } catch (Exception e) {
